@@ -1,6 +1,6 @@
 {
   "name": "@boxfab/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Official TypeScript SDK for BoxFab bare-metal microVM sandboxes, templates, snapshots, and code execution",
   "license": "MIT",
   "homepage": "https://docs.boxfab.io",
