@@ -80,11 +80,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7.0.1
 
-      - name: Set up Node.js 22 (for npm provenance publish)
+      - name: Set up Node.js 22 (for npm Trusted Publishing)
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Set up Bun 1.5.0
         uses: oven-sh/setup-bun@v2.2.0
@@ -108,8 +107,9 @@ jobs:
           bun install --frozen-lockfile
           bun run check
 
-      - name: Publish @boxfab/sdk to npm with provenance
+      - name: Publish @boxfab/sdk to npm via OIDC Trusted Publishing
         working-directory: typescript
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          set -euo pipefail
+          npm install -g npm@latest
+          npm publish --provenance --access public
