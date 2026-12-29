@@ -28,7 +28,7 @@ npm install @boxfab/sdk
 import { BoxFabClient } from "@boxfab/sdk";
 
 // Reads BOXFAB_API_KEY and discovers your rack once via https://api.boxfab.io.
-// Pass { rackUrl: "https://us-west-1.boxfab.dev" } (or BOXFAB_RACK_URL) to skip discovery.
+// Pass { rackUrl: "https://us-west1.boxfab.dev" } (or BOXFAB_RACK_URL) to skip discovery.
 const client = new BoxFabClient();
 
 const sbx = await client.sandboxes.create({

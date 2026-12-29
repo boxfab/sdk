@@ -30,7 +30,7 @@ Requires Python `>=3.12`.
 from boxfab_sdk import BoxFabClient, ComputeSpec, EgressConfig, SecretBinding
 
 # Reads BOXFAB_API_KEY and discovers your rack once via https://api.boxfab.io.
-# Pass rack_url="https://us-west-1.boxfab.dev" (or BOXFAB_RACK_URL) to skip discovery.
+# Pass rack_url="https://us-west1.boxfab.dev" (or BOXFAB_RACK_URL) to skip discovery.
 with BoxFabClient() as client:
     with client.sandboxes.create(
         template="code-interpreter-python",
