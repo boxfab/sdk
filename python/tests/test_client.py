@@ -70,7 +70,7 @@ def _sample_sandbox(
         "placement": "shared",
         "created_at_unix": 1798390000,
         "expires_at_unix": 1798390300,
-        "base_url": f"https://{sandbox_id}.us-west-1.boxfab.dev",
+        "base_url": f"https://{sandbox_id}.us-west1.boxfab.dev",
         "metadata": {"env": "test"},
     }
 
@@ -168,10 +168,10 @@ def test_config_normalization_and_env_errors(monkeypatch: pytest.MonkeyPatch) ->
         BoxFabClient(control_url="   ", api_key="fab_live_abc")
 
     with pytest.raises(BoxFabConfigError, match="api_key"):
-        BoxFabClient(rack_url="us-west-1.boxfab.dev")
+        BoxFabClient(rack_url="us-west1.boxfab.dev")
 
-    with BoxFabClient(rack_url="us-west-1.boxfab.dev/", api_key="fab_live_abc") as client:
-        assert client.rack_url == "https://us-west-1.boxfab.dev"
+    with BoxFabClient(rack_url="us-west1.boxfab.dev/", api_key="fab_live_abc") as client:
+        assert client.rack_url == "https://us-west1.boxfab.dev"
         assert client.control_url is None
 
     with BoxFabClient(rack_url="http://198.51.100.10:3100/", api_key="fab_live_abc") as client:
@@ -274,7 +274,7 @@ def test_sync_client_full_lifecycle_and_native_features() -> None:
                 json={
                     "sandbox_id": "sb-01test",
                     "port": 8080,
-                    "url": "https://8080-sb-01test.us-west-1.boxfab.dev",
+                    "url": "https://8080-sb-01test.us-west1.boxfab.dev",
                 },
             )
         if path == "/v1/sandboxes/sb-01test/telemetry":
@@ -360,7 +360,7 @@ def test_sync_client_full_lifecycle_and_native_features() -> None:
 
     transport = httpx.MockTransport(handler)
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=transport,
     ) as client:
@@ -405,7 +405,7 @@ def test_sync_client_full_lifecycle_and_native_features() -> None:
             assert sbx.files.list("/workspace").entries[0].name == "hello.txt"
 
             port = sbx.ports.expose(8080)
-            assert port.url == "https://8080-sb-01test.us-west-1.boxfab.dev"
+            assert port.url == "https://8080-sb-01test.us-west1.boxfab.dev"
 
             tel = sbx.telemetry()
             assert tel.cpu_pct == 12.5 and len(tel.samples) == 1
@@ -488,7 +488,7 @@ def test_templates_and_sse_build_logs_sync() -> None:
         raise AssertionError(f"unexpected {request.method} {path}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -539,7 +539,7 @@ def test_typed_error_mapping(status: int, exc_cls: type[Exception]) -> None:
 
     with (
         BoxFabClient(
-            rack_url="https://us-west-1.boxfab.dev",
+            rack_url="https://us-west1.boxfab.dev",
             api_key="fab_live_secret",
             max_retries=0,
             transport=httpx.MockTransport(handler),
@@ -564,7 +564,7 @@ def test_retries_only_idempotent_methods() -> None:
         return httpx.Response(503, json={"error": "no_host", "message": "no capacity"})
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         max_retries=2,
         transport=httpx.MockTransport(handler),
@@ -610,7 +610,7 @@ async def test_async_client_lifecycle_and_sse() -> None:
         raise AssertionError(f"unexpected {request.method} {path}")
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -776,7 +776,7 @@ def test_template_build_helpers_and_wait_for_build_sync(tmp_path: Path) -> None:
     dockerfile_path.write_text("FROM python:3.12-slim\nRUN pip install httpx\n", encoding="utf-8")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -936,7 +936,7 @@ async def test_template_build_helpers_and_wait_for_build_async() -> None:
         raise AssertionError(f"unexpected {request.method} {path}")
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1005,7 +1005,7 @@ def test_reusable_snapshots_sync() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1073,7 +1073,7 @@ async def test_reusable_snapshots_async() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1103,7 +1103,7 @@ def test_packages_egress_preset_and_compat_source() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1134,7 +1134,7 @@ def test_ai_apis_egress_preset() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1177,7 +1177,7 @@ def test_exec_and_template_build_per_request_timeouts_sync() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         timeout=20.0,
         transport=httpx.MockTransport(handler),
@@ -1237,7 +1237,7 @@ async def test_exec_pause_and_template_build_timeouts_async() -> None:
         raise AssertionError(f"unexpected {request.method} {request.url}")
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         timeout=15.0,
         transport=httpx.MockTransport(handler),
@@ -1302,7 +1302,7 @@ def test_sse_trailing_event_at_eof_and_midstream_errors_sync() -> None:
         raise AssertionError(f"unexpected {request.url}")
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1335,7 +1335,7 @@ async def test_sse_midstream_errors_wrapped_async() -> None:
         raise AssertionError(f"unexpected {request.url}")
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1436,7 +1436,7 @@ def test_wait_for_build_sync_reconnects_after_read_timeout_without_duplicating_l
 
     seen_logs: list[str] = []
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         transport=httpx.MockTransport(handler),
     ) as client:
@@ -1476,7 +1476,7 @@ def test_retry_after_header_honored_sync_and_parser(monkeypatch: pytest.MonkeyPa
         return httpx.Response(200, json={"status": "ok"})
 
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         max_retries=2,
         transport=httpx.MockTransport(handler),
@@ -1505,7 +1505,7 @@ async def test_retry_after_header_honored_async(monkeypatch: pytest.MonkeyPatch)
         return httpx.Response(200, json={"status": "ok"})
 
     async with AsyncBoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         api_key="fab_live_secret",
         max_retries=2,
         transport=httpx.MockTransport(handler),
@@ -1532,13 +1532,13 @@ def test_dynamic_rack_discovery_sync(monkeypatch: pytest.MonkeyPatch) -> None:
                 200,
                 json={
                     "tenant_id": "ten_1",
-                    "default_rack_id": "us-west-1",
-                    "default_rack_url": "https://us-west-1.boxfab.dev",
+                    "default_rack_id": "us-west1",
+                    "default_rack_url": "https://us-west1.boxfab.dev",
                     "racks": [
                         {
-                            "rack_id": "us-west-1",
-                            "endpoint_domain": "us-west-1.boxfab.dev",
-                            "rack_url": "https://us-west-1.boxfab.dev",
+                            "rack_id": "us-west1",
+                            "endpoint_domain": "us-west1.boxfab.dev",
+                            "rack_url": "https://us-west1.boxfab.dev",
                             "connected": True,
                         },
                         {
@@ -1566,11 +1566,11 @@ def test_dynamic_rack_discovery_sync(monkeypatch: pytest.MonkeyPatch) -> None:
         assert client.healthz() == {"status": "ok"}
         assert client.sandboxes.list() == []
         assert discovery_calls == 1
-        assert client.rack_url == "https://us-west-1.boxfab.dev"
-        assert client.rack_id == "us-west-1"
+        assert client.rack_url == "https://us-west1.boxfab.dev"
+        assert client.rack_id == "us-west1"
         assert rack_calls == [
-            "https://us-west-1.boxfab.dev/healthz",
-            "https://us-west-1.boxfab.dev/v1/sandboxes",
+            "https://us-west1.boxfab.dev/healthz",
+            "https://us-west1.boxfab.dev/v1/sandboxes",
         ]
 
     # Zero-friction env-only: BOXFAB_API_KEY alone also auto-discovers via https://api.boxfab.io.
@@ -1581,19 +1581,19 @@ def test_dynamic_rack_discovery_sync(monkeypatch: pytest.MonkeyPatch) -> None:
         assert client.control_url == DEFAULT_CONTROL_URL
         assert client.healthz() == {"status": "ok"}
         assert discovery_calls == 1
-        assert client.rack_url == "https://us-west-1.boxfab.dev"
+        assert client.rack_url == "https://us-west1.boxfab.dev"
 
     # Explicit rack_url fast path NEVER calls api.boxfab.io.
     discovery_calls = 0
     rack_calls.clear()
     with BoxFabClient(
-        rack_url="https://us-west-1.boxfab.dev",
+        rack_url="https://us-west1.boxfab.dev",
         transport=httpx.MockTransport(handler),
     ) as client:
         assert client.control_url is None
         assert client.healthz() == {"status": "ok"}
         assert discovery_calls == 0
-        assert rack_calls == ["https://us-west-1.boxfab.dev/healthz"]
+        assert rack_calls == ["https://us-west1.boxfab.dev/healthz"]
     monkeypatch.delenv("BOXFAB_API_KEY", raising=False)
 
     # Explicit rack_id selects matching rack (including endpoint_url schema).
@@ -1641,14 +1641,14 @@ async def test_dynamic_rack_discovery_async_single_flight(monkeypatch: pytest.Mo
                     "tenant_id": "ten_1",
                     "racks": [
                         {
-                            "rack_id": "us-west-1",
-                            "endpoint_url": "https://us-west-1.boxfab.dev",
+                            "rack_id": "us-west1",
+                            "endpoint_url": "https://us-west1.boxfab.dev",
                             "connected": True,
                         }
                     ],
                 },
             )
-        if str(request.url) == "https://us-west-1.boxfab.dev/healthz":
+        if str(request.url) == "https://us-west1.boxfab.dev/healthz":
             return httpx.Response(200, json={"status": "ok"})
         raise AssertionError(f"unexpected {request.url}")
 
@@ -1660,4 +1660,4 @@ async def test_dynamic_rack_discovery_async_single_flight(monkeypatch: pytest.Mo
         results = await asyncio.gather(client.healthz(), client.healthz(), client.healthz())
         assert list(results) == [{"status": "ok"}, {"status": "ok"}, {"status": "ok"}]
         assert discovery_calls == 1
-        assert client.rack_url == "https://us-west-1.boxfab.dev"
+        assert client.rack_url == "https://us-west1.boxfab.dev"

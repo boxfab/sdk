@@ -43,7 +43,7 @@ function sampleSandbox(overrides: Record<string, unknown> = {}) {
     placement: "shared",
     created_at_unix: 1798390000,
     expires_at_unix: 1798390300,
-    base_url: "https://sb-01ts.us-west-1.boxfab.dev",
+    base_url: "https://sb-01ts.us-west1.boxfab.dev",
     metadata: { env: "test" },
     ...overrides,
   };
@@ -133,15 +133,15 @@ describe("BoxFabClient config", () => {
       expect(() => new BoxFabClient({ controlUrl: "   ", apiKey: "fab_live_x" })).toThrow(
         BoxFabConfigError,
       );
-      expect(() => new BoxFabClient({ rackUrl: "us-west-1.boxfab.dev" })).toThrow(
+      expect(() => new BoxFabClient({ rackUrl: "us-west1.boxfab.dev" })).toThrow(
         BoxFabConfigError,
       );
 
       const client = new BoxFabClient({
-        rackUrl: "us-west-1.boxfab.dev/",
+        rackUrl: "us-west1.boxfab.dev/",
         apiKey: "fab_live_x",
       });
-      expect(client.rackUrl).toBe("https://us-west-1.boxfab.dev");
+      expect(client.rackUrl).toBe("https://us-west1.boxfab.dev");
       expect(client.controlUrl).toBeUndefined();
     } finally {
       if (prevUrl !== undefined) process.env.BOXFAB_RACK_URL = prevUrl;
@@ -231,7 +231,7 @@ describe("BoxFabClient full Native API lifecycle", () => {
         return jsonResp(200, {
           sandbox_id: "sb-01ts",
           port: 3000,
-          url: "https://3000-sb-01ts.us-west-1.boxfab.dev",
+          url: "https://3000-sb-01ts.us-west1.boxfab.dev",
         });
       }
       if (url.pathname === "/v1/sandboxes/sb-01ts/telemetry") {
@@ -296,7 +296,7 @@ describe("BoxFabClient full Native API lifecycle", () => {
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: mockFetch,
     });
@@ -337,7 +337,7 @@ describe("BoxFabClient full Native API lifecycle", () => {
     expect((await sbx.files.list("/workspace")).entries[0]?.name).toBe("a.txt");
 
     const port = await sbx.ports.expose(3000);
-    expect(port.url).toBe("https://3000-sb-01ts.us-west-1.boxfab.dev");
+    expect(port.url).toBe("https://3000-sb-01ts.us-west1.boxfab.dev");
 
     const tel = await sbx.telemetry();
     expect(tel.cpu_pct).toBe(5.5);
@@ -406,7 +406,7 @@ describe("Templates, SSE build logs, typed errors, and retries", () => {
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: mockFetch,
     });
@@ -457,7 +457,7 @@ describe("Templates, SSE build logs, typed errors, and retries", () => {
 
     for (const [status, ErrCls] of cases) {
       const client = new BoxFabClient({
-        rackUrl: "https://us-west-1.boxfab.dev",
+        rackUrl: "https://us-west1.boxfab.dev",
         apiKey: "fab_live_ts",
         maxRetries: 0,
         fetch: async () =>
@@ -469,7 +469,7 @@ describe("Templates, SSE build logs, typed errors, and retries", () => {
     let getCount = 0;
     let postCount = 0;
     const retryClient = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       maxRetries: 2,
       fetch: async (_input: string | URL | Request, init?: RequestInit) => {
@@ -615,7 +615,7 @@ describe("Native Template Build helpers and waitForBuild", () => {
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: mockFetch,
     });
@@ -773,7 +773,7 @@ describe("Reusable Sandbox Snapshots", () => {
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: mockFetch,
     });
@@ -830,7 +830,7 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
     const egressCfg: EgressConfig = { preset: "packages", allow_domains: ["registry.npmjs.org"] };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: async (input, init) => {
         const url = new URL(String(input));
@@ -869,7 +869,7 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: async (input, init) => {
         const url = new URL(String(input));
@@ -933,7 +933,7 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       timeoutMs: 30,
       maxRetries: 0,
@@ -1001,7 +1001,7 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
 
     const logJson = JSON.stringify({ timestamp_unix: 9, stage: "pack", line: "eof-ok" });
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: async (input) => {
         const url = new URL(String(input));
@@ -1061,7 +1061,7 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
     let attempts = 0;
     const t0 = Date.now();
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       maxRetries: 2,
       fetch: async () => {
@@ -1120,13 +1120,13 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
         discoveryCalls += 1;
         return jsonResp(200, {
           tenant_id: "ten_1",
-          default_rack_id: "us-west-1",
-          default_rack_url: "https://us-west-1.boxfab.dev",
+          default_rack_id: "us-west1",
+          default_rack_url: "https://us-west1.boxfab.dev",
           racks: [
             {
-              rack_id: "us-west-1",
-              endpoint_domain: "us-west-1.boxfab.dev",
-              rack_url: "https://us-west-1.boxfab.dev",
+              rack_id: "us-west1",
+              endpoint_domain: "us-west1.boxfab.dev",
+              rack_url: "https://us-west1.boxfab.dev",
               connected: true,
             },
             {
@@ -1155,12 +1155,12 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
       const res = await Promise.all([client.healthz(), client.healthz(), client.healthz()]);
       expect(res).toEqual([{ status: "ok" }, { status: "ok" }, { status: "ok" }]);
       expect(discoveryCalls).toBe(1);
-      expect(client.rackUrl).toBe("https://us-west-1.boxfab.dev");
-      expect(client.rackId).toBe("us-west-1");
+      expect(client.rackUrl).toBe("https://us-west1.boxfab.dev");
+      expect(client.rackId).toBe("us-west1");
       expect(rackCalls).toEqual([
-        "https://us-west-1.boxfab.dev/healthz",
-        "https://us-west-1.boxfab.dev/healthz",
-        "https://us-west-1.boxfab.dev/healthz",
+        "https://us-west1.boxfab.dev/healthz",
+        "https://us-west1.boxfab.dev/healthz",
+        "https://us-west1.boxfab.dev/healthz",
       ]);
 
       // Env-only BOXFAB_API_KEY also auto-discovers via https://api.boxfab.io.
@@ -1176,13 +1176,13 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
       discoveryCalls = 0;
       rackCalls.length = 0;
       const directClient = new BoxFabClient({
-        rackUrl: "https://us-west-1.boxfab.dev",
+        rackUrl: "https://us-west1.boxfab.dev",
         fetch: mockFetch,
       });
       expect(directClient.controlUrl).toBeUndefined();
       expect(await directClient.healthz()).toEqual({ status: "ok" });
       expect(discoveryCalls).toBe(0);
-      expect(rackCalls).toEqual(["https://us-west-1.boxfab.dev/healthz"]);
+      expect(rackCalls).toEqual(["https://us-west1.boxfab.dev/healthz"]);
       delete process.env.BOXFAB_API_KEY;
 
       // Specific rackId selects matching rack (and /v1 suffix on controlUrl does not duplicate).

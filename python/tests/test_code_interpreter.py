@@ -38,7 +38,7 @@ def _sample_sandbox(sandbox_id: str = "sb-ci01") -> dict[str, Any]:
         "placement": "shared",
         "created_at_unix": 1798390000,
         "expires_at_unix": 1798390900,
-        "base_url": f"https://{sandbox_id}.us-west-1.boxfab.dev",
+        "base_url": f"https://{sandbox_id}.us-west1.boxfab.dev",
         "metadata": {},
     }
 
@@ -67,21 +67,21 @@ class _SplitChunkAsyncStream(httpx.AsyncByteStream):
 def test_code_interpreter_ndjson_json_errors_and_context_lifecycle_sync() -> None:
     expose_calls = 0
     seen_port_requests: list[tuple[str, str, dict[str, str], Any, dict[str, Any]]] = []
-    port_url = "https://49999-sb-ci01.us-west-1.boxfab.dev"
+    port_url = "https://49999-sb-ci01.us-west1.boxfab.dev"
 
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal expose_calls
         url = str(request.url)
         body = json.loads(request.content) if request.content else None
 
-        if url == "https://us-west-1.boxfab.dev/v1/sandboxes" and request.method == "POST":
+        if url == "https://us-west1.boxfab.dev/v1/sandboxes" and request.method == "POST":
             return httpx.Response(201, json=_sample_sandbox())
         if (
-            url == "https://us-west-1.boxfab.dev/v1/sandboxes/sb-ci01"
+            url == "https://us-west1.boxfab.dev/v1/sandboxes/sb-ci01"
             and request.method == "DELETE"
         ):
             return httpx.Response(204)
-        if url == "https://us-west-1.boxfab.dev/v1/sandboxes/sb-ci01/ports":
+        if url == "https://us-west1.boxfab.dev/v1/sandboxes/sb-ci01/ports":
             expose_calls += 1
             assert request.headers["Authorization"] == "Bearer fab_live_secret"
             assert body == {"port": CODE_INTERPRETER_PORT}
@@ -218,7 +218,7 @@ def test_code_interpreter_ndjson_json_errors_and_context_lifecycle_sync() -> Non
 
     with (
         BoxFabClient(
-            rack_url="https://us-west-1.boxfab.dev",
+            rack_url="https://us-west1.boxfab.dev",
             api_key="fab_live_secret",
             timeout=20.0,
             transport=httpx.MockTransport(handler),
@@ -336,21 +336,21 @@ def test_code_interpreter_ndjson_json_errors_and_context_lifecycle_sync() -> Non
 @pytest.mark.asyncio
 async def test_code_interpreter_async_single_flight_and_streaming() -> None:
     expose_calls = 0
-    port_url = "https://49999-sb-ci-async.us-west-1.boxfab.dev"
+    port_url = "https://49999-sb-ci-async.us-west1.boxfab.dev"
 
     def handler(request: httpx.Request) -> httpx.Response:
         nonlocal expose_calls
         url = str(request.url)
         body = json.loads(request.content) if request.content else None
 
-        if url == "https://us-west-1.boxfab.dev/v1/sandboxes" and request.method == "POST":
+        if url == "https://us-west1.boxfab.dev/v1/sandboxes" and request.method == "POST":
             return httpx.Response(201, json=_sample_sandbox("sb-ci-async"))
         if (
-            url == "https://us-west-1.boxfab.dev/v1/sandboxes/sb-ci-async"
+            url == "https://us-west1.boxfab.dev/v1/sandboxes/sb-ci-async"
             and request.method == "DELETE"
         ):
             return httpx.Response(204)
-        if url == "https://us-west-1.boxfab.dev/v1/sandboxes/sb-ci-async/ports":
+        if url == "https://us-west1.boxfab.dev/v1/sandboxes/sb-ci-async/ports":
             expose_calls += 1
             return httpx.Response(
                 200,
@@ -403,7 +403,7 @@ async def test_code_interpreter_async_single_flight_and_streaming() -> None:
 
     async with (
         AsyncBoxFabClient(
-            rack_url="https://us-west-1.boxfab.dev",
+            rack_url="https://us-west1.boxfab.dev",
             api_key="fab_live_secret",
             transport=httpx.MockTransport(handler),
         ) as client,

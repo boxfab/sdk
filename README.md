@@ -30,7 +30,7 @@ export BOXFAB_API_KEY="fab_live_..."
 from boxfab_sdk import BoxFabClient, ComputeSpec, EgressConfig, SecretBinding
 
 # Zero-friction setup: uses BOXFAB_API_KEY and auto-discovers your rack once via https://api.boxfab.io.
-# Pass rack_url="https://us-west-1.boxfab.dev" (or BOXFAB_RACK_URL) to bypass discovery completely.
+# Pass rack_url="https://us-west1.boxfab.dev" (or BOXFAB_RACK_URL) to bypass discovery completely.
 with BoxFabClient() as client:
     # 1. Run stateful Python + rich outputs with the built-in Code Interpreter helper
     with client.sandboxes.create(
@@ -102,7 +102,7 @@ export BOXFAB_API_KEY="fab_live_..."
 import { BoxFabClient } from "@boxfab/sdk";
 
 // Uses BOXFAB_API_KEY and auto-discovers your rack once via https://api.boxfab.io.
-// Pass { rackUrl: "https://us-west-1.boxfab.dev" } (or BOXFAB_RACK_URL) to bypass discovery.
+// Pass { rackUrl: "https://us-west1.boxfab.dev" } (or BOXFAB_RACK_URL) to bypass discovery.
 const client = new BoxFabClient();
 
 // 1. Run stateful TypeScript / JavaScript / Python via the built-in Code Interpreter helper

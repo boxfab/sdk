@@ -26,7 +26,7 @@ function sampleSandbox(sandboxId = "sb-ci01") {
     placement: "shared",
     created_at_unix: 1798390000,
     expires_at_unix: 1798390900,
-    base_url: `https://${sandboxId}.us-west-1.boxfab.dev`,
+    base_url: `https://${sandboxId}.us-west1.boxfab.dev`,
     metadata: {},
   };
 }
@@ -60,7 +60,7 @@ describe("SandboxCodeInterpreter (:49999)", () => {
   test("auto-exposes port 49999 once (single-flight), streams NDJSON, handles JSON, errors, and context lifecycle", async () => {
     let exposeCalls = 0;
     const portRequests: Array<{ method: string; path: string; body: unknown }> = [];
-    const portUrl = "https://49999-sb-ci01.us-west-1.boxfab.dev";
+    const portUrl = "https://49999-sb-ci01.us-west1.boxfab.dev";
 
     const mockFetch = async (input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(String(input));
@@ -68,7 +68,7 @@ describe("SandboxCodeInterpreter (:49999)", () => {
       const headers = new Headers(init?.headers);
       const body = typeof init?.body === "string" ? JSON.parse(init.body) : undefined;
 
-      if (url.origin === "https://us-west-1.boxfab.dev") {
+      if (url.origin === "https://us-west1.boxfab.dev") {
         expect(headers.get("Authorization")).toBe("Bearer fab_live_ts");
         if (url.pathname === "/v1/sandboxes" && method === "POST") {
           return jsonResp(201, sampleSandbox());
@@ -190,7 +190,7 @@ describe("SandboxCodeInterpreter (:49999)", () => {
     };
 
     const client = new BoxFabClient({
-      rackUrl: "https://us-west-1.boxfab.dev",
+      rackUrl: "https://us-west1.boxfab.dev",
       apiKey: "fab_live_ts",
       fetch: mockFetch,
     });
