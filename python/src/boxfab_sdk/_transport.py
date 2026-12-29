@@ -265,7 +265,7 @@ def build_default_headers(
     headers: dict[str, str] = {
         "Authorization": f"Bearer {api_key}",
         "Accept": "application/json",
-        "User-Agent": "boxfab-sdk-python/0.1.0",
+        "User-Agent": "boxfab-sdk-python/0.1.1",
     }
     if extra_headers:
         headers.update(extra_headers)
@@ -276,7 +276,7 @@ def build_port_headers(accept: str = "application/json") -> dict[str, str]:
     """Build headers for guest-exposed port calls without attaching the rack API key."""
     return {
         "Accept": accept,
-        "User-Agent": "boxfab-sdk-python/0.1.0",
+        "User-Agent": "boxfab-sdk-python/0.1.1",
     }
 
 
