@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 EgressPreset = Literal["deny", "packages", "ai_apis", "web", "open"]
 PlacementClass = Literal["shared", "dedicated"]
@@ -79,6 +79,20 @@ class EgressConfig:
             "allow_domains": list(self.allow_domains),
         }
 
+    @classmethod
+    def from_wire(cls, raw: Any) -> EgressConfig:
+        d = _as_dict(raw, "EgressConfig")
+        raw_domains = d.get("allow_domains")
+        allow_domains = (
+            [str(item) for item in raw_domains] if isinstance(raw_domains, list) else []
+        )
+        raw_preset = d.get("preset")
+        preset = str(raw_preset) if raw_preset is not None else "web"
+        return cls(
+            preset=cast(EgressPreset, preset),
+            allow_domains=allow_domains,
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class SecretBinding:
@@ -115,11 +129,13 @@ class SandboxData:
     expires_at_unix: int
     base_url: str
     metadata: dict[str, str] = field(default_factory=dict)
+    egress: EgressConfig | None = None
 
     @classmethod
     def from_wire(cls, raw: Any) -> SandboxData:
         d = _as_dict(raw, "Sandbox")
         meta = d.get("metadata") or {}
+        raw_egress = d.get("egress")
         return cls(
             sandbox_id=str(d["sandbox_id"]),
             template=str(d["template"]),
@@ -132,6 +148,7 @@ class SandboxData:
             expires_at_unix=int(d["expires_at_unix"]),
             base_url=str(d["base_url"]),
             metadata={str(k): str(v) for k, v in meta.items()},
+            egress=EgressConfig.from_wire(raw_egress) if raw_egress is not None else None,
         )
 
 

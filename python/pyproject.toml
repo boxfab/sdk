@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "boxfab-sdk"
-version = "0.1.1"
+version = "0.1.2"
 description = "Official Python SDK for BoxFab bare-metal microVM sandboxes, templates, snapshots, and code execution"
 readme = "README.md"
 license = { text = "MIT" }

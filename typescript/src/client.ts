@@ -30,6 +30,7 @@ import type {
   Checkpoint,
   CreateSandboxOptions,
   CreateSnapshotOptions,
+  EgressConfig,
   ExecOptions,
   ExecResult,
   ExposePortResult,
@@ -222,6 +223,10 @@ export class Sandbox {
 
   get baseUrl(): string {
     return this.data.base_url;
+  }
+
+  get egress(): EgressConfig | null {
+    return this.data.egress ?? null;
   }
 
   async refresh(): Promise<Sandbox> {

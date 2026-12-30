@@ -1214,3 +1214,76 @@ describe("HTTP timeouts, WHATWG SSE, retries, egress presets, and dynamic rack d
     }
   });
 });
+
+describe("Sandbox effective egress policy", () => {
+  test("preserves egress on create, get, list, and refresh, and returns null when omitted or null", async () => {
+    const expectedEgress: EgressConfig = {
+      preset: "ai_apis",
+      allow_domains: ["api.example.com"],
+    };
+
+    const mockFetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const method = (init?.method ?? "GET").toUpperCase();
+
+      if (url.pathname === "/v1/sandboxes" && method === "POST") {
+        return jsonResp(
+          201,
+          sampleSandbox({ sandbox_id: "sb-egress", egress: expectedEgress }),
+        );
+      }
+      if (url.pathname === "/v1/sandboxes/sb-egress" && method === "GET") {
+        return jsonResp(
+          200,
+          sampleSandbox({ sandbox_id: "sb-egress", egress: expectedEgress }),
+        );
+      }
+      if (url.pathname === "/v1/sandboxes/sb-omitted" && method === "GET") {
+        return jsonResp(200, sampleSandbox({ sandbox_id: "sb-omitted" }));
+      }
+      if (url.pathname === "/v1/sandboxes/sb-null" && method === "GET") {
+        return jsonResp(200, sampleSandbox({ sandbox_id: "sb-null", egress: null }));
+      }
+      if (url.pathname === "/v1/sandboxes" && method === "GET") {
+        return jsonResp(200, {
+          sandboxes: [
+            sampleSandbox({ sandbox_id: "sb-egress", egress: expectedEgress }),
+            sampleSandbox({ sandbox_id: "sb-omitted" }),
+            sampleSandbox({ sandbox_id: "sb-null", egress: null }),
+          ],
+        });
+      }
+      throw new Error(`unexpected ${method} ${url.pathname}`);
+    };
+
+    const client = new BoxFabClient({
+      rackUrl: "https://us-west1.boxfab.dev",
+      apiKey: "fab_live_ts",
+      fetch: mockFetch,
+    });
+
+    const created = await client.sandboxes.create({
+      template: "base",
+      egress: expectedEgress,
+    });
+    expect(created.egress).toEqual(expectedEgress);
+    expect(created.data.egress).toEqual(expectedEgress);
+
+    await created.refresh();
+    expect(created.egress).toEqual(expectedEgress);
+
+    const fetched = await client.sandboxes.get("sb-egress");
+    expect(fetched.egress).toEqual(expectedEgress);
+
+    const omitted = await client.sandboxes.get("sb-omitted");
+    expect(omitted.egress).toBeNull();
+    expect(omitted.data.egress).toBeUndefined();
+
+    const nulled = await client.sandboxes.get("sb-null");
+    expect(nulled.egress).toBeNull();
+    expect(nulled.data.egress).toBeNull();
+
+    const listed = await client.sandboxes.list();
+    expect(listed.map((s) => s.egress)).toEqual([expectedEgress, null, null]);
+  });
+});
