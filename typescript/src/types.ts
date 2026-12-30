@@ -63,6 +63,7 @@ export interface SandboxData {
   expires_at_unix: number;
   base_url: string;
   metadata: Record<string, string>;
+  egress?: EgressConfig | null;
 }
 
 export interface ScaleSandboxOptions {

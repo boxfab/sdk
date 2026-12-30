@@ -333,6 +333,10 @@ class Sandbox:
     def metadata(self) -> dict[str, str]:
         return self.data.metadata
 
+    @property
+    def egress(self) -> EgressConfig | None:
+        return self.data.egress
+
     def refresh(self) -> Sandbox:
         resp = self._client._request("GET", f"/v1/sandboxes/{_encode_id(self.sandbox_id)}")
         self.data = SandboxData.from_wire(resp.json())
@@ -1132,6 +1136,10 @@ class AsyncSandbox:
     @property
     def metadata(self) -> dict[str, str]:
         return self.data.metadata
+
+    @property
+    def egress(self) -> EgressConfig | None:
+        return self.data.egress
 
     async def refresh(self) -> AsyncSandbox:
         resp = await self._client._request("GET", f"/v1/sandboxes/{_encode_id(self.sandbox_id)}")

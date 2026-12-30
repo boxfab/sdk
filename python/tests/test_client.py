@@ -38,6 +38,7 @@ from boxfab_sdk import (
     DockerfileSource,
     EgressConfig,
     OciImageSource,
+    SandboxData,
     SecretBinding,
     TemplateBuild,
 )
@@ -1661,3 +1662,131 @@ async def test_dynamic_rack_discovery_async_single_flight(monkeypatch: pytest.Mo
         assert list(results) == [{"status": "ok"}, {"status": "ok"}, {"status": "ok"}]
         assert discovery_calls == 1
         assert client.rack_url == "https://us-west1.boxfab.dev"
+
+
+def test_sandbox_egress_parsing_and_sync_client() -> None:
+    # Direct wire parsing: populated, missing allow_domains, and null allow_domains.
+    assert EgressConfig.from_wire(
+        {"preset": "ai_apis", "allow_domains": ["api.example.com"]}
+    ) == EgressConfig(preset="ai_apis", allow_domains=["api.example.com"])
+    assert EgressConfig.from_wire({"preset": "deny"}) == EgressConfig(
+        preset="deny", allow_domains=[]
+    )
+    assert EgressConfig.from_wire(
+        {"preset": "packages", "allow_domains": None}
+    ) == EgressConfig(preset="packages", allow_domains=[])
+
+    # SandboxData.from_wire with egress present, explicit null, and omitted.
+    raw_with_egress = {
+        **_sample_sandbox("sb-egress"),
+        "egress": {"preset": "ai_apis", "allow_domains": ["api.example.com"]},
+    }
+    parsed_with = SandboxData.from_wire(raw_with_egress)
+    assert parsed_with.egress == EgressConfig(
+        preset="ai_apis", allow_domains=["api.example.com"]
+    )
+
+    parsed_null = SandboxData.from_wire({**_sample_sandbox("sb-null"), "egress": None})
+    assert parsed_null.egress is None
+
+    parsed_omitted = SandboxData.from_wire(_sample_sandbox("sb-omitted"))
+    assert parsed_omitted.egress is None
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/v1/sandboxes" and request.method == "POST":
+            return httpx.Response(201, json=raw_with_egress)
+        if path == "/v1/sandboxes/sb-egress" and request.method == "GET":
+            return httpx.Response(200, json=raw_with_egress)
+        if path == "/v1/sandboxes/sb-omitted" and request.method == "GET":
+            return httpx.Response(200, json=_sample_sandbox("sb-omitted"))
+        if path == "/v1/sandboxes" and request.method == "GET":
+            return httpx.Response(
+                200,
+                json={"sandboxes": [raw_with_egress, _sample_sandbox("sb-omitted")]},
+            )
+        if path.startswith("/v1/sandboxes/") and request.method == "DELETE":
+            return httpx.Response(204)
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    with BoxFabClient(
+        rack_url="https://us-west1.boxfab.dev",
+        api_key="fab_live_secret",
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        with client.sandboxes.create(
+            "base",
+            egress=EgressConfig(preset="ai_apis", allow_domains=["api.example.com"]),
+        ) as sbx:
+            assert sbx.egress == EgressConfig(
+                preset="ai_apis", allow_domains=["api.example.com"]
+            )
+            assert sbx.refresh().egress == EgressConfig(
+                preset="ai_apis", allow_domains=["api.example.com"]
+            )
+
+        fetched = client.sandboxes.get("sb-egress")
+        assert fetched.egress == EgressConfig(
+            preset="ai_apis", allow_domains=["api.example.com"]
+        )
+
+        omitted = client.sandboxes.get("sb-omitted")
+        assert omitted.egress is None
+
+        listed = client.sandboxes.list()
+        assert [item.egress for item in listed] == [
+            EgressConfig(preset="ai_apis", allow_domains=["api.example.com"]),
+            None,
+        ]
+
+
+@pytest.mark.asyncio
+async def test_sandbox_egress_async_client() -> None:
+    raw_with_egress = {
+        **_sample_sandbox("sb-async-egress"),
+        "egress": {"preset": "ai_apis", "allow_domains": ["api.example.com"]},
+    }
+    raw_without_egress = _sample_sandbox("sb-async-none")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/v1/sandboxes" and request.method == "POST":
+            return httpx.Response(201, json=raw_with_egress)
+        if path == "/v1/sandboxes/sb-async-egress" and request.method == "GET":
+            return httpx.Response(200, json=raw_with_egress)
+        if path == "/v1/sandboxes/sb-async-none" and request.method == "GET":
+            return httpx.Response(200, json=raw_without_egress)
+        if path == "/v1/sandboxes" and request.method == "GET":
+            return httpx.Response(
+                200,
+                json={"sandboxes": [raw_with_egress, raw_without_egress]},
+            )
+        if path.startswith("/v1/sandboxes/") and request.method == "DELETE":
+            return httpx.Response(204)
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    async with AsyncBoxFabClient(
+        rack_url="https://us-west1.boxfab.dev",
+        api_key="fab_live_secret",
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        async with await client.sandboxes.create(
+            "base",
+            egress=EgressConfig(preset="ai_apis", allow_domains=["api.example.com"]),
+        ) as sbx:
+            assert sbx.egress == EgressConfig(
+                preset="ai_apis", allow_domains=["api.example.com"]
+            )
+            assert (await sbx.refresh()).egress == EgressConfig(
+                preset="ai_apis", allow_domains=["api.example.com"]
+            )
+
+        assert (await client.sandboxes.get("sb-async-egress")).egress == EgressConfig(
+            preset="ai_apis", allow_domains=["api.example.com"]
+        )
+        assert (await client.sandboxes.get("sb-async-none")).egress is None
+        listed = await client.sandboxes.list()
+        assert [item.egress for item in listed] == [
+            EgressConfig(preset="ai_apis", allow_domains=["api.example.com"]),
+            None,
+        ]
