@@ -116,6 +116,10 @@ def _build_template_payload(
     ready_command: str | None,
     wait_for_warm_snapshot: bool,
     visibility: TemplateVisibility,
+    default_vcpu: int | None = None,
+    default_mem_mib: int | None = None,
+    max_vcpu: int | None = None,
+    max_mem_mib: int | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": name,
@@ -125,6 +129,14 @@ def _build_template_payload(
     }
     if ready_command is not None:
         payload["ready_command"] = ready_command
+    if default_vcpu is not None:
+        payload["default_vcpu"] = default_vcpu
+    if default_mem_mib is not None:
+        payload["default_mem_mib"] = default_mem_mib
+    if max_vcpu is not None:
+        payload["max_vcpu"] = max_vcpu
+    if max_mem_mib is not None:
+        payload["max_mem_mib"] = max_mem_mib
     return payload
 
 
@@ -593,6 +605,10 @@ class TemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         timeout: float | None = None,
     ) -> Template:
         payload = _build_template_payload(
@@ -601,6 +617,10 @@ class TemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         resp = self._client._request(
             "POST",
@@ -618,6 +638,10 @@ class TemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
     ) -> TemplateBuild:
         payload = _build_template_payload(
             name=name,
@@ -625,6 +649,10 @@ class TemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         resp = self._client._request("POST", "/v1/templates/builds", json_body=payload)
         return TemplateBuild.from_wire(resp.json())
@@ -782,6 +810,10 @@ class TemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -800,6 +832,10 @@ class TemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started
@@ -820,6 +856,10 @@ class TemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -838,6 +878,10 @@ class TemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started
@@ -863,6 +907,10 @@ class TemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -889,6 +937,10 @@ class TemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started
@@ -1428,6 +1480,10 @@ class AsyncTemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         timeout: float | None = None,
     ) -> Template:
         payload = _build_template_payload(
@@ -1436,6 +1492,10 @@ class AsyncTemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         resp = await self._client._request(
             "POST",
@@ -1453,6 +1513,10 @@ class AsyncTemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
     ) -> TemplateBuild:
         payload = _build_template_payload(
             name=name,
@@ -1460,6 +1524,10 @@ class AsyncTemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         resp = await self._client._request("POST", "/v1/templates/builds", json_body=payload)
         return TemplateBuild.from_wire(resp.json())
@@ -1543,6 +1611,10 @@ class AsyncTemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -1561,6 +1633,10 @@ class AsyncTemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started
@@ -1581,6 +1657,10 @@ class AsyncTemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -1599,6 +1679,10 @@ class AsyncTemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started
@@ -1624,6 +1708,10 @@ class AsyncTemplatesResource:
         ready_command: str | None = None,
         wait_for_warm_snapshot: bool = False,
         visibility: TemplateVisibility = "private",
+        default_vcpu: int | None = None,
+        default_mem_mib: int | None = None,
+        max_vcpu: int | None = None,
+        max_mem_mib: int | None = None,
         wait: bool = True,
         on_log: Callable[[BuildLogLine], Any] | None = None,
         on_status: Callable[[BuildStatusEvent], Any] | None = None,
@@ -1650,6 +1738,10 @@ class AsyncTemplatesResource:
             ready_command=ready_command,
             wait_for_warm_snapshot=wait_for_warm_snapshot,
             visibility=visibility,
+            default_vcpu=default_vcpu,
+            default_mem_mib=default_mem_mib,
+            max_vcpu=max_vcpu,
+            max_mem_mib=max_mem_mib,
         )
         if not wait:
             return started

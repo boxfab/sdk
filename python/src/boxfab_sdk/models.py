@@ -509,6 +509,10 @@ class Template:
     total_size_bytes: int | None = None
     cpu_profile: str | None = None
     prewarm_status: str | None = None
+    default_vcpu: int | None = None
+    default_mem_mib: int | None = None
+    max_vcpu: int | None = None
+    max_mem_mib: int | None = None
 
     @classmethod
     def from_wire(cls, raw: Any) -> Template:
@@ -533,6 +537,16 @@ class Template:
             cpu_profile=str(d["cpu_profile"]) if d.get("cpu_profile") is not None else None,
             prewarm_status=(
                 str(d["prewarm_status"]) if d.get("prewarm_status") is not None else None
+            ),
+            default_vcpu=(
+                int(d["default_vcpu"]) if d.get("default_vcpu") is not None else None
+            ),
+            default_mem_mib=(
+                int(d["default_mem_mib"]) if d.get("default_mem_mib") is not None else None
+            ),
+            max_vcpu=int(d["max_vcpu"]) if d.get("max_vcpu") is not None else None,
+            max_mem_mib=(
+                int(d["max_mem_mib"]) if d.get("max_mem_mib") is not None else None
             ),
         )
 

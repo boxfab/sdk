@@ -230,6 +230,10 @@ export interface BuildTemplateOptions {
   ready_command?: string;
   wait_for_warm_snapshot?: boolean;
   visibility?: TemplateVisibility;
+  default_vcpu?: number;
+  default_mem_mib?: number;
+  max_vcpu?: number;
+  max_mem_mib?: number;
   /** Optional per-request HTTP timeout override in milliseconds (e.g. for synchronous `templates.build`). */
   timeoutMs?: number | null;
   signal?: AbortSignal;
@@ -250,6 +254,10 @@ export interface Template {
   total_size_bytes?: number;
   cpu_profile?: string;
   prewarm_status?: string;
+  default_vcpu?: number;
+  default_mem_mib?: number;
+  max_vcpu?: number;
+  max_mem_mib?: number;
 }
 
 export interface BuildLogLine {
@@ -301,6 +309,10 @@ export interface BuildFromDockerfileOptions extends WaitForBuildOptions {
   ready_command?: string;
   wait_for_warm_snapshot?: boolean;
   visibility?: TemplateVisibility;
+  default_vcpu?: number;
+  default_mem_mib?: number;
+  max_vcpu?: number;
+  max_mem_mib?: number;
   /** When `true` (default), streams live SSE build logs and waits until completion. */
   wait?: boolean;
 }
@@ -311,6 +323,10 @@ export interface BuildFromOciOptions extends WaitForBuildOptions {
   ready_command?: string;
   wait_for_warm_snapshot?: boolean;
   visibility?: TemplateVisibility;
+  default_vcpu?: number;
+  default_mem_mib?: number;
+  max_vcpu?: number;
+  max_mem_mib?: number;
   /** When `true` (default), streams live SSE build logs and waits until completion. */
   wait?: boolean;
 }
@@ -321,6 +337,10 @@ export interface BuildFromDeclarativeOptions extends WaitForBuildOptions {
   ready_command?: string;
   wait_for_warm_snapshot?: boolean;
   visibility?: TemplateVisibility;
+  default_vcpu?: number;
+  default_mem_mib?: number;
+  max_vcpu?: number;
+  max_mem_mib?: number;
   /** When `true` (default), streams live SSE build logs and waits until completion. */
   wait?: boolean;
 }

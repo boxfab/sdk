@@ -103,6 +103,18 @@ function buildTemplateBody(options: BuildTemplateOptions): Record<string, unknow
   if (options.ready_command !== undefined) {
     body.ready_command = options.ready_command;
   }
+  if (options.default_vcpu !== undefined) {
+    body.default_vcpu = options.default_vcpu;
+  }
+  if (options.default_mem_mib !== undefined) {
+    body.default_mem_mib = options.default_mem_mib;
+  }
+  if (options.max_vcpu !== undefined) {
+    body.max_vcpu = options.max_vcpu;
+  }
+  if (options.max_mem_mib !== undefined) {
+    body.max_mem_mib = options.max_mem_mib;
+  }
   return body;
 }
 
@@ -672,6 +684,10 @@ export class TemplatesResource {
       ready_command: options.ready_command,
       wait_for_warm_snapshot: options.wait_for_warm_snapshot,
       visibility: options.visibility,
+      default_vcpu: options.default_vcpu,
+      default_mem_mib: options.default_mem_mib,
+      max_vcpu: options.max_vcpu,
+      max_mem_mib: options.max_mem_mib,
     });
     if (options.wait === false) {
       return started;
@@ -692,6 +708,10 @@ export class TemplatesResource {
       ready_command: options.ready_command,
       wait_for_warm_snapshot: options.wait_for_warm_snapshot,
       visibility: options.visibility,
+      default_vcpu: options.default_vcpu,
+      default_mem_mib: options.default_mem_mib,
+      max_vcpu: options.max_vcpu,
+      max_mem_mib: options.max_mem_mib,
     });
     if (options.wait === false) {
       return started;
@@ -712,6 +732,10 @@ export class TemplatesResource {
       ready_command: options.ready_command,
       wait_for_warm_snapshot: options.wait_for_warm_snapshot,
       visibility: options.visibility,
+      default_vcpu: options.default_vcpu,
+      default_mem_mib: options.default_mem_mib,
+      max_vcpu: options.max_vcpu,
+      max_mem_mib: options.max_mem_mib,
     });
     if (options.wait === false) {
       return started;
