@@ -40,6 +40,7 @@ from boxfab_sdk import (
     OciImageSource,
     SandboxData,
     SecretBinding,
+    Template,
     TemplateBuild,
 )
 from boxfab_sdk._transport import (
@@ -1790,3 +1791,280 @@ async def test_sandbox_egress_async_client() -> None:
             EgressConfig(preset="ai_apis", allow_domains=["api.example.com"]),
             None,
         ]
+
+
+def test_template_compute_defaults_parsing_and_sync_client() -> None:
+    # Direct Template.from_wire parsing: populated, explicit null, and omitted.
+    raw_with_defaults = {
+        **_sample_template("tpl_sized", "sized"),
+        "default_vcpu": 4,
+        "default_mem_mib": 4096,
+        "max_vcpu": 16,
+        "max_mem_mib": 65536,
+    }
+    parsed_with = Template.from_wire(raw_with_defaults)
+    assert parsed_with.default_vcpu == 4
+    assert parsed_with.default_mem_mib == 4096
+    assert parsed_with.max_vcpu == 16
+    assert parsed_with.max_mem_mib == 65536
+
+    parsed_null = Template.from_wire(
+        {
+            **_sample_template("tpl_null", "null-compute"),
+            "default_vcpu": None,
+            "default_mem_mib": None,
+            "max_vcpu": None,
+            "max_mem_mib": None,
+        }
+    )
+    assert parsed_null.default_vcpu is None
+    assert parsed_null.default_mem_mib is None
+    assert parsed_null.max_vcpu is None
+    assert parsed_null.max_mem_mib is None
+
+    parsed_omitted = Template.from_wire(_sample_template("tpl_omitted", "omitted"))
+    assert parsed_omitted.default_vcpu is None
+    assert parsed_omitted.default_mem_mib is None
+    assert parsed_omitted.max_vcpu is None
+    assert parsed_omitted.max_mem_mib is None
+
+    recorded: list[tuple[str, dict[str, Any]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        body = json.loads(request.content) if request.content else None
+
+        if path == "/v1/templates" and request.method == "GET":
+            return httpx.Response(
+                200,
+                json={"templates": [raw_with_defaults, _sample_template("tpl_omitted", "omitted")]},
+            )
+        if path == "/v1/templates/build" and request.method == "POST":
+            assert isinstance(body, dict)
+            recorded.append((path, body))
+            if body["name"] == "sized":
+                return httpx.Response(201, json=raw_with_defaults)
+            return httpx.Response(201, json=_sample_template("tpl_default", body["name"]))
+        if path == "/v1/templates/builds" and request.method == "POST":
+            assert isinstance(body, dict)
+            recorded.append((path, body))
+            return httpx.Response(
+                202,
+                json=_sample_build(f"bld_{body['name']}", "queued", template_name=body["name"]),
+            )
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    with BoxFabClient(
+        rack_url="https://us-west1.boxfab.dev",
+        api_key="fab_live_secret",
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        # Sync build with all 4 compute defaults.
+        built_sized = client.templates.build(
+            "sized",
+            OciImageSource("python:3.12-slim"),
+            default_vcpu=4,
+            default_mem_mib=4096,
+            max_vcpu=16,
+            max_mem_mib=65536,
+        )
+        assert built_sized.default_vcpu == 4
+        assert built_sized.default_mem_mib == 4096
+        assert built_sized.max_vcpu == 16
+        assert built_sized.max_mem_mib == 65536
+        assert recorded[0] == (
+            "/v1/templates/build",
+            {
+                "name": "sized",
+                "source_type": "oci_image",
+                "oci_image_ref": "python:3.12-slim",
+                "wait_for_warm_snapshot": False,
+                "visibility": "private",
+                "default_vcpu": 4,
+                "default_mem_mib": 4096,
+                "max_vcpu": 16,
+                "max_mem_mib": 65536,
+            },
+        )
+
+        # Sync build without compute defaults omits all 4 keys.
+        built_default = client.templates.build("plain", OciImageSource("debian:13-slim"))
+        assert built_default.default_vcpu is None
+        assert built_default.default_mem_mib is None
+        assert built_default.max_vcpu is None
+        assert built_default.max_mem_mib is None
+        for key in ("default_vcpu", "default_mem_mib", "max_vcpu", "max_mem_mib"):
+            assert key not in recorded[1][1]
+
+        # start_build with partial compute defaults includes only non-None fields.
+        client.templates.start_build(
+            "partial",
+            DockerfileSource("FROM debian:13-slim\n"),
+            default_vcpu=2,
+            max_mem_mib=16384,
+        )
+        assert recorded[2][0] == "/v1/templates/builds"
+        assert recorded[2][1]["default_vcpu"] == 2
+        assert recorded[2][1]["max_mem_mib"] == 16384
+        assert "default_mem_mib" not in recorded[2][1]
+        assert "max_vcpu" not in recorded[2][1]
+
+        # Convenience helpers forward compute defaults cleanly.
+        client.templates.build_from_dockerfile(
+            "df-sized",
+            "FROM debian:13-slim\n",
+            default_vcpu=4,
+            default_mem_mib=2048,
+            wait=False,
+        )
+        assert recorded[3][1]["default_vcpu"] == 4
+        assert recorded[3][1]["default_mem_mib"] == 2048
+        assert "max_vcpu" not in recorded[3][1]
+        assert "max_mem_mib" not in recorded[3][1]
+
+        client.templates.build_from_oci(
+            "oci-sized",
+            "node:22-slim",
+            max_vcpu=12,
+            max_mem_mib=32768,
+            wait=False,
+        )
+        assert recorded[4][1]["max_vcpu"] == 12
+        assert recorded[4][1]["max_mem_mib"] == 32768
+        assert "default_vcpu" not in recorded[4][1]
+
+        client.templates.build_from_declarative(
+            "decl-sized",
+            base_image="debian:13-slim",
+            default_vcpu=6,
+            default_mem_mib=8192,
+            max_vcpu=24,
+            max_mem_mib=65536,
+            wait=False,
+        )
+        assert recorded[5][1]["default_vcpu"] == 6
+        assert recorded[5][1]["default_mem_mib"] == 8192
+        assert recorded[5][1]["max_vcpu"] == 24
+        assert recorded[5][1]["max_mem_mib"] == 65536
+        assert len(recorded) == 6
+
+        # List templates parses populated and omitted compute defaults.
+        listed = client.templates.list()
+        assert [(t.default_vcpu, t.default_mem_mib, t.max_vcpu, t.max_mem_mib) for t in listed] == [
+            (4, 4096, 16, 65536),
+            (None, None, None, None),
+        ]
+
+
+@pytest.mark.asyncio
+async def test_template_compute_defaults_async_client() -> None:
+    raw_with_defaults = {
+        **_sample_template("tpl_async_sized", "async-sized"),
+        "default_vcpu": 8,
+        "default_mem_mib": 8192,
+        "max_vcpu": 32,
+        "max_mem_mib": 65536,
+    }
+    recorded: list[tuple[str, dict[str, Any]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        body = json.loads(request.content) if request.content else None
+
+        if path == "/v1/templates/build" and request.method == "POST":
+            assert isinstance(body, dict)
+            recorded.append((path, body))
+            if body["name"] == "async-sized":
+                return httpx.Response(201, json=raw_with_defaults)
+            return httpx.Response(201, json=_sample_template("tpl_async_plain", body["name"]))
+        if path == "/v1/templates/builds" and request.method == "POST":
+            assert isinstance(body, dict)
+            recorded.append((path, body))
+            return httpx.Response(
+                202,
+                json=_sample_build(f"bld_{body['name']}", "queued", template_name=body["name"]),
+            )
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    async with AsyncBoxFabClient(
+        rack_url="https://us-west1.boxfab.dev",
+        api_key="fab_live_secret",
+        transport=httpx.MockTransport(handler),
+    ) as client:
+        built = await client.templates.build(
+            "async-sized",
+            OciImageSource("python:3.12-slim"),
+            default_vcpu=8,
+            default_mem_mib=8192,
+            max_vcpu=32,
+            max_mem_mib=65536,
+        )
+        assert built.default_vcpu == 8
+        assert built.default_mem_mib == 8192
+        assert built.max_vcpu == 32
+        assert built.max_mem_mib == 65536
+        assert recorded[0] == (
+            "/v1/templates/build",
+            {
+                "name": "async-sized",
+                "source_type": "oci_image",
+                "oci_image_ref": "python:3.12-slim",
+                "wait_for_warm_snapshot": False,
+                "visibility": "private",
+                "default_vcpu": 8,
+                "default_mem_mib": 8192,
+                "max_vcpu": 32,
+                "max_mem_mib": 65536,
+            },
+        )
+
+        plain = await client.templates.build("async-plain", OciImageSource("debian:13-slim"))
+        assert plain.default_vcpu is None
+        assert plain.max_mem_mib is None
+        for key in ("default_vcpu", "default_mem_mib", "max_vcpu", "max_mem_mib"):
+            assert key not in recorded[1][1]
+
+        await client.templates.start_build(
+            "async-start",
+            DockerfileSource("FROM debian:13-slim\n"),
+            default_vcpu=4,
+            default_mem_mib=4096,
+            max_vcpu=16,
+            max_mem_mib=32768,
+        )
+        assert recorded[2][0] == "/v1/templates/builds"
+        assert recorded[2][1]["default_vcpu"] == 4
+        assert recorded[2][1]["default_mem_mib"] == 4096
+        assert recorded[2][1]["max_vcpu"] == 16
+        assert recorded[2][1]["max_mem_mib"] == 32768
+
+        await client.templates.build_from_dockerfile(
+            "async-df",
+            "FROM debian:13-slim\n",
+            default_vcpu=2,
+            max_vcpu=8,
+            wait=False,
+        )
+        assert recorded[3][1]["default_vcpu"] == 2
+        assert recorded[3][1]["max_vcpu"] == 8
+        assert "default_mem_mib" not in recorded[3][1]
+        assert "max_mem_mib" not in recorded[3][1]
+
+        await client.templates.build_from_oci(
+            "async-oci",
+            "node:22-slim",
+            default_mem_mib=2048,
+            wait=False,
+        )
+        assert recorded[4][1]["default_mem_mib"] == 2048
+        assert "default_vcpu" not in recorded[4][1]
+
+        await client.templates.build_from_declarative(
+            "async-decl",
+            base_image="debian:13-slim",
+            max_mem_mib=16384,
+            wait=False,
+        )
+        assert recorded[5][1]["max_mem_mib"] == 16384
+        assert "max_vcpu" not in recorded[5][1]
+        assert len(recorded) == 6

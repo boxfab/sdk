@@ -15,6 +15,7 @@ import {
   type BuildLogLine,
   type BuildStatusEvent,
   type EgressConfig,
+  type Template,
   type TemplateBuild,
 } from "../src/index.js";
 import {
@@ -1285,5 +1286,166 @@ describe("Sandbox effective egress policy", () => {
 
     const listed = await client.sandboxes.list();
     expect(listed.map((s) => s.egress)).toEqual([expectedEgress, null, null]);
+  });
+});
+
+describe("Template default compute parameters", () => {
+  test("forwards compute defaults on build/startBuild/helpers only when defined and parses Template response fields", async () => {
+    const recorded: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const sizedTemplate = sampleTemplate({
+      template_id: "tpl_sized",
+      name: "sized",
+      default_vcpu: 4,
+      default_mem_mib: 4096,
+      max_vcpu: 16,
+      max_mem_mib: 65536,
+    });
+    const plainTemplate = sampleTemplate({
+      template_id: "tpl_plain",
+      name: "plain",
+    });
+
+    const mockFetch = async (input: string | URL | Request, init?: RequestInit) => {
+      const url = new URL(String(input));
+      const method = (init?.method ?? "GET").toUpperCase();
+      const body =
+        typeof init?.body === "string"
+          ? (JSON.parse(init.body) as Record<string, unknown>)
+          : undefined;
+
+      if (url.pathname === "/v1/templates" && method === "GET") {
+        return jsonResp(200, { templates: [sizedTemplate, plainTemplate] });
+      }
+      if (url.pathname === "/v1/templates/build" && method === "POST" && body) {
+        recorded.push({ path: url.pathname, body });
+        return jsonResp(201, body.name === "sized" ? sizedTemplate : plainTemplate);
+      }
+      if (url.pathname === "/v1/templates/builds" && method === "POST" && body) {
+        recorded.push({ path: url.pathname, body });
+        const name = String(body.name);
+        return jsonResp(202, sampleBuild({ build_id: `bld_${name}`, template_name: name }));
+      }
+      throw new Error(`unexpected ${method} ${url.pathname}`);
+    };
+
+    const client = new BoxFabClient({
+      rackUrl: "https://us-west1.boxfab.dev",
+      apiKey: "fab_live_ts",
+      fetch: mockFetch,
+    });
+
+    // POST /v1/templates/build with all 4 compute defaults.
+    const builtSized: Template = await client.templates.build({
+      name: "sized",
+      source: { source_type: "oci_image", oci_image_ref: "python:3.12-slim" },
+      default_vcpu: 4,
+      default_mem_mib: 4096,
+      max_vcpu: 16,
+      max_mem_mib: 65536,
+    });
+    expect(builtSized.default_vcpu).toBe(4);
+    expect(builtSized.default_mem_mib).toBe(4096);
+    expect(builtSized.max_vcpu).toBe(16);
+    expect(builtSized.max_mem_mib).toBe(65536);
+    expect(recorded.at(-1)).toEqual({
+      path: "/v1/templates/build",
+      body: {
+        name: "sized",
+        source_type: "oci_image",
+        oci_image_ref: "python:3.12-slim",
+        wait_for_warm_snapshot: false,
+        visibility: "private",
+        default_vcpu: 4,
+        default_mem_mib: 4096,
+        max_vcpu: 16,
+        max_mem_mib: 65536,
+      },
+    });
+
+    // POST /v1/templates/build without compute defaults omits all 4 keys.
+    const builtPlain: Template = await client.templates.build({
+      name: "plain",
+      source: { source_type: "oci_image", oci_image_ref: "debian:13-slim" },
+    });
+    expect(builtPlain.default_vcpu).toBeUndefined();
+    expect(builtPlain.default_mem_mib).toBeUndefined();
+    expect(builtPlain.max_vcpu).toBeUndefined();
+    expect(builtPlain.max_mem_mib).toBeUndefined();
+    expect(recorded.at(-1)?.body).toEqual({
+      name: "plain",
+      source_type: "oci_image",
+      oci_image_ref: "debian:13-slim",
+      wait_for_warm_snapshot: false,
+      visibility: "private",
+    });
+
+    // POST /v1/templates/builds with partial compute defaults includes only defined fields.
+    await client.templates.startBuild({
+      name: "partial",
+      source: { source_type: "dockerfile", dockerfile: "FROM debian:13-slim\n" },
+      default_vcpu: 2,
+      max_mem_mib: 16384,
+    });
+    expect(recorded.at(-1)).toEqual({
+      path: "/v1/templates/builds",
+      body: {
+        name: "partial",
+        source_type: "dockerfile",
+        dockerfile: "FROM debian:13-slim\n",
+        wait_for_warm_snapshot: false,
+        visibility: "private",
+        default_vcpu: 2,
+        max_mem_mib: 16384,
+      },
+    });
+
+    // Convenience builders forward compute defaults cleanly.
+    await client.templates.buildFromDockerfile({
+      name: "df-sized",
+      dockerfile: "FROM node:22-slim\n",
+      default_vcpu: 4,
+      default_mem_mib: 2048,
+      wait: false,
+    });
+    expect(recorded.at(-1)?.body.default_vcpu).toBe(4);
+    expect(recorded.at(-1)?.body.default_mem_mib).toBe(2048);
+    expect("max_vcpu" in (recorded.at(-1)?.body ?? {})).toBe(false);
+    expect("max_mem_mib" in (recorded.at(-1)?.body ?? {})).toBe(false);
+
+    await client.templates.buildFromOci({
+      name: "oci-sized",
+      oci_image_ref: "node:22-slim",
+      max_vcpu: 12,
+      max_mem_mib: 32768,
+      wait: false,
+    });
+    expect(recorded.at(-1)?.body.max_vcpu).toBe(12);
+    expect(recorded.at(-1)?.body.max_mem_mib).toBe(32768);
+    expect("default_vcpu" in (recorded.at(-1)?.body ?? {})).toBe(false);
+
+    await client.templates.buildFromDeclarative({
+      name: "decl-sized",
+      declarative: { base_image: "debian:13-slim" },
+      default_vcpu: 6,
+      default_mem_mib: 8192,
+      max_vcpu: 24,
+      max_mem_mib: 65536,
+      wait: false,
+    });
+    expect(recorded.at(-1)?.body.default_vcpu).toBe(6);
+    expect(recorded.at(-1)?.body.default_mem_mib).toBe(8192);
+    expect(recorded.at(-1)?.body.max_vcpu).toBe(24);
+    expect(recorded.at(-1)?.body.max_mem_mib).toBe(65536);
+
+    // GET /v1/templates preserves compute defaults when present and leaves undefined when omitted.
+    const listed = await client.templates.list();
+    expect(listed[0]?.default_vcpu).toBe(4);
+    expect(listed[0]?.default_mem_mib).toBe(4096);
+    expect(listed[0]?.max_vcpu).toBe(16);
+    expect(listed[0]?.max_mem_mib).toBe(65536);
+    expect(listed[1]?.default_vcpu).toBeUndefined();
+    expect(listed[1]?.default_mem_mib).toBeUndefined();
+    expect(listed[1]?.max_vcpu).toBeUndefined();
+    expect(listed[1]?.max_mem_mib).toBeUndefined();
   });
 });
